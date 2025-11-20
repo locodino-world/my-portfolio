@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Liveness Check </title></head>
+<body>
+  <h3>Liveness capture</h3>
+  <h4>put your head straight in the box, for proper capture</h4>
+  <h5>be in a clear background and avoid bluring</h5>
+  <video id="video" autoplay playsinline width="480" height="360"></video><br>
+  <button id="capture">Capture & Check Liveness</button>
+  <pre id="result"></pre>
+
+<script>
+const video = document.getElementById('video');
+const result = document.getElementById('result');
+
+async function startCamera(){
+  const stream = await navigator.mediaDevices.getUserMedia({ video: {width:640, height:480}, audio: false });
+  video.srcObject = stream;
+}
+startCamera();
+
+document.getElementById('capture').onclick = async () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9); // base64 jpeg
+  result.textContent = "Sending...";
+  try {
+    const resp = await fetch('/api/liveness', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl })
+    });
+    const json = await resp.json();
+    result.textContent = JSON.stringify(json, null, 2);
+  } catch (e) {
+    result.textContent = 'Error: ' + e.message;
+  }
+};
+</script>
+</body>
+</html>
